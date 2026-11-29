@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.multipart;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -23,6 +24,7 @@ import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockMultipartFile;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.test.web.servlet.MockMvc;
 
@@ -270,6 +272,53 @@ class SiteSeoTest {
 
         mockMvc.perform(get("/rss"))
                 .andExpect(content().string(containsString("<description>제목 굵은 본문</description>")));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void editingKeepsViewsAndCreationDateAndRecordsUpdate() throws Exception {
+        LocalDateTime created = LocalDateTime.of(2026, 11, 7, 21, 55);
+        latestPost.setCreatedAt(created);
+        latestPost.setViewCount(42);
+        latestPost.setAuthor("관리자");
+        postRepository.save(latestPost);
+
+        mockMvc.perform(multipart("/post")
+                        .file(new MockMultipartFile("file", new byte[0]))
+                        .param("id", latestPost.getId().toString())
+                        .param("title", "수정된 제목")
+                        .param("content", "수정된 본문")
+                        .param("author", "다른 사람")
+                        .param("category", category.getId().toString()))
+                .andExpect(status().is3xxRedirection());
+
+        Post edited = postRepository.findById(latestPost.getId()).orElseThrow();
+        assertThat(edited.getTitle()).isEqualTo("수정된 제목");
+        assertThat(edited.getContent()).isEqualTo("수정된 본문");
+        assertThat(edited.getViewCount()).isEqualTo(42);
+        assertThat(edited.getCreatedAt()).isEqualTo(created);
+        assertThat(edited.getAuthor()).isEqualTo("관리자");
+        assertThat(edited.getUpdatedAt()).isNotNull();
+
+        String today = edited.getUpdatedAt().toLocalDate().toString();
+        mockMvc.perform(get("/post/" + latestPost.getId()))
+                .andExpect(content().string(containsString("2026년 11월 7일 작성")))
+                .andExpect(content().string(containsString(
+                        edited.getUpdatedAt().getYear() + "년 " + edited.getUpdatedAt().getMonthValue() + "월 "
+                                + edited.getUpdatedAt().getDayOfMonth() + "일 수정")));
+        mockMvc.perform(get("/sitemap.xml"))
+                .andExpect(content().string(containsString(
+                        "/post/" + latestPost.getId() + "</loc><lastmod>" + today + "</lastmod>")));
+    }
+
+    @Test
+    void unmodifiedPostShowsOnlyCreationTime() throws Exception {
+        latestPost.setCreatedAt(LocalDateTime.of(2026, 11, 7, 21, 55));
+        postRepository.save(latestPost);
+
+        mockMvc.perform(get("/post/" + latestPost.getId()))
+                .andExpect(content().string(containsString("2026년 11월 7일 21:55")))
+                .andExpect(content().string(not(containsString(" 수정</time>"))));
     }
 
     @Test

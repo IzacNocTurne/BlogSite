@@ -109,14 +109,23 @@ public class PostController {
     }
 
     @PostMapping("/post")
-    public String save(Post post, @RequestParam("file") MultipartFile file) {
+    public String save(Post form, @RequestParam("file") MultipartFile file) {
+        Post post;
+        if (form.getId() == null) { // 새 게시물
+            post = form;
+            post.setAuthor(DEFAULT_AUTHOR);
+            post.setCreatedAt(LocalDateTime.now());
+        } else {
+            // 기존 글은 폼에서 고칠 수 있는 항목만 바꾸고 조회수, 작성일, 작성자는 유지
+            post = postService.findById(form.getId()).orElseThrow(PostController::notFound);
+            post.setTitle(form.getTitle());
+            post.setContent(form.getContent());
+            post.setCategory(form.getCategory());
+            post.setUpdatedAt(LocalDateTime.now());
+        }
         String imagePath = storageService.store(file);
         if (imagePath != null) {
             post.setImagePath(imagePath);
-        }
-        if (post.getId() == null) { // 새 게시물일 경우
-            post.setAuthor(DEFAULT_AUTHOR);
-            post.setCreatedAt(LocalDateTime.now());
         }
         postService.save(post);
         return "redirect:/post/" + post.getId();

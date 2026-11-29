@@ -31,6 +31,9 @@ public class Post {
 
     private LocalDateTime createdAt;
 
+    // 글을 수정한 시각 (한 번도 수정하지 않았으면 null)
+    private LocalDateTime updatedAt;
+
     private int viewCount = 0;
 
     @ManyToOne

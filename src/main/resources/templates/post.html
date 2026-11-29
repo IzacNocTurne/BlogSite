@@ -30,7 +30,13 @@
             <div class="text-muted small">
                 <span th:text="${post.author}">작성자</span>
                 <span class="mx-1">·</span>
-                <time th:datetime="${#temporals.format(post.createdAt, 'yyyy-MM-dd''T''HH:mm')}" th:text="${#temporals.format(post.createdAt, 'yyyy년 M월 d일 HH:mm')}">2026년 11월 8일 12:00</time>
+                <time th:datetime="${#temporals.format(post.createdAt, 'yyyy-MM-dd''T''HH:mm')}"
+                      th:text="${post.updatedAt != null ? #temporals.format(post.createdAt, 'yyyy년 M월 d일') + ' 작성' : #temporals.format(post.createdAt, 'yyyy년 M월 d일 HH:mm')}">2026년 11월 8일 12:00</time>
+                <th:block th:if="${post.updatedAt != null}">
+                    <span class="mx-1">·</span>
+                    <time th:datetime="${#temporals.format(post.updatedAt, 'yyyy-MM-dd''T''HH:mm')}"
+                          th:text="${#temporals.format(post.updatedAt, 'yyyy년 M월 d일') + ' 수정'}">2026년 11월 29일 수정</time>
+                </th:block>
                 <span class="mx-1">·</span>
                 <span th:text="'조회수 ' + ${post.viewCount}">조회수 0</span>
             </div>

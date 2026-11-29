@@ -7,6 +7,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 
 import javax.servlet.http.HttpServletRequest;
+import java.time.LocalDateTime;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 
@@ -44,7 +45,9 @@ public class FeedController {
         // 모든 게시글 (최신순)
         List<Post> posts = postRepository.findAll();
         for (Post post : posts) {
-            String lastMod = (post.getCreatedAt() != null) ? post.getCreatedAt().format(formatter) : null;
+            // 수정한 글은 수정일을 알려 검색엔진이 다시 읽어 가도록 함
+            LocalDateTime changed = post.getUpdatedAt() != null ? post.getUpdatedAt() : post.getCreatedAt();
+            String lastMod = (changed != null) ? changed.format(formatter) : null;
             addUrl(sb, baseUrl + "/post/" + post.getId(), "0.9", lastMod);
         }
 
