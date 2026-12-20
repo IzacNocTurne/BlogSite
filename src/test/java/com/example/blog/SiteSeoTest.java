@@ -84,6 +84,23 @@ class SiteSeoTest {
     }
 
     @Test
+    void addressesUseHttpsDomainBehindProxy() {
+        HttpHeaders headers = new HttpHeaders();
+        headers.set("X-Forwarded-Proto", "https");
+        headers.set("X-Forwarded-Host", "budongsannote.com");
+
+        ResponseEntity<String> robots = restTemplate.exchange(
+                "/robots.txt", HttpMethod.GET, new HttpEntity<>(headers), String.class);
+        assertThat(robots.getBody()).contains("Sitemap: https://budongsannote.com/sitemap.xml");
+
+        ResponseEntity<String> home = restTemplate.exchange(
+                "/", HttpMethod.GET, new HttpEntity<>(headers), String.class);
+        assertThat(home.getBody())
+                .contains("rel=\"canonical\" href=\"https://budongsannote.com/\"")
+                .contains("content=\"https://budongsannote.com/css/default-og-image.png\"");
+    }
+
+    @Test
     void missingContentReturnsNotFound() throws Exception {
         for (String path : List.of(
                 "/post/999999",
