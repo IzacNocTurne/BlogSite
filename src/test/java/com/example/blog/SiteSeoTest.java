@@ -217,6 +217,21 @@ class SiteSeoTest {
     }
 
     @Test
+    void visitorsSeeAdminLoginLinkInFooter() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(content().string(containsString("href=\"/login\"")))
+                .andExpect(content().string(not(containsString("action=\"/logout\""))));
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void adminSeesLogoutInsteadOfLoginLink() throws Exception {
+        mockMvc.perform(get("/"))
+                .andExpect(content().string(containsString("action=\"/logout\"")))
+                .andExpect(content().string(not(containsString("href=\"/login\""))));
+    }
+
+    @Test
     void homeListsExcerptsInsteadOfFullLatestPost() throws Exception {
         latestPost.setContent("## 요약 제목\n\n" + "나".repeat(3000));
         postRepository.save(latestPost);

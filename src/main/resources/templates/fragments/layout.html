@@ -19,6 +19,11 @@
                 <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link text-primary" href="/post/new">새 게시물 작성</a></li>
                 <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link text-primary" href="/category/manage">카테고리 관리</a></li>
                 <li class="nav-item" sec:authorize="hasRole('ADMIN')"><a class="nav-link text-primary" href="/admin/stats">관리자 통계</a></li>
+                <li class="nav-item" sec:authorize="isAuthenticated()">
+                    <form action="/logout" method="post" class="d-inline">
+                        <button type="submit" class="nav-link btn btn-link text-secondary">로그아웃</button>
+                    </form>
+                </li>
             </ul>
         </div>
     </div>
@@ -38,6 +43,10 @@
             <a href="/rss" class="text-muted text-decoration-none">RSS 피드</a>
             <span class="mx-1">|</span>
             <a href="/sitemap.xml" class="text-muted text-decoration-none">사이트맵</a>
+            <span sec:authorize="!isAuthenticated()">
+                <span class="mx-1">|</span>
+                <a href="/login" class="text-muted text-decoration-none" rel="nofollow">관리자</a>
+            </span>
         </div>
     </div>
 </footer>
