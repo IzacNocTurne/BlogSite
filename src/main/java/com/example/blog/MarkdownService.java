@@ -1,6 +1,8 @@
 package com.example.blog;
 
+import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 import org.commonmark.Extension;
@@ -17,6 +19,7 @@ import org.commonmark.node.ListItem;
 import org.commonmark.node.Node;
 import org.commonmark.node.Paragraph;
 import org.commonmark.node.SoftLineBreak;
+import org.commonmark.node.StrongEmphasis;
 import org.commonmark.node.Text;
 import org.commonmark.parser.Parser;
 import org.commonmark.renderer.html.HtmlRenderer;
@@ -32,6 +35,8 @@ public class MarkdownService {
     // 예전 글에서 소제목으로 쓴 "■ 제목" 줄을 마크다운 소제목으로 취급
     private static final Pattern SQUARE_HEADING = Pattern.compile("(?m)^[ \\t]*■[ \\t]*(\\S.*)$");
     private static final Pattern WHITESPACE = Pattern.compile("\\s+");
+    // 마크다운 규칙상 굵게 처리되지 못하고 글자로 남은 **...** (예: "**7.4%**입니다")
+    private static final Pattern LEFTOVER_BOLD = Pattern.compile("\\*\\*(?=\\S)([^*]+?)(?<=\\S)\\*\\*");
 
     private final Parser parser;
     private final HtmlRenderer htmlRenderer;
@@ -85,6 +90,38 @@ public class MarkdownService {
 
     private Node parse(String markdown) {
         String source = markdown == null ? "" : markdown;
-        return parser.parse(SQUARE_HEADING.matcher(source).replaceAll("## $1"));
+        Node document = parser.parse(SQUARE_HEADING.matcher(source).replaceAll("## $1"));
+        boldLeftoverMarkers(document);
+        return document;
+    }
+
+    // 한국어에서는 "**70%**로"처럼 기호로 끝난 굵은 글씨 뒤에 조사가 바로 붙는 일이 많은데,
+    // 표준 마크다운 규칙으로는 이 경우 굵게 처리되지 않고 ** 가 그대로 보인다. 남은 부분을 굵게 바꿈.
+    private static void boldLeftoverMarkers(Node document) {
+        List<Text> texts = new ArrayList<>();
+        document.accept(new AbstractVisitor() {
+            @Override public void visit(Text text) { texts.add(text); }
+        });
+        for (Text text : texts) {
+            String literal = text.getLiteral();
+            Matcher matcher = LEFTOVER_BOLD.matcher(literal);
+            if (!matcher.find()) {
+                continue;
+            }
+            int last = 0;
+            do {
+                if (matcher.start() > last) {
+                    text.insertBefore(new Text(literal.substring(last, matcher.start())));
+                }
+                StrongEmphasis strong = new StrongEmphasis("**");
+                strong.appendChild(new Text(matcher.group(1)));
+                text.insertBefore(strong);
+                last = matcher.end();
+            } while (matcher.find());
+            if (last < literal.length()) {
+                text.insertBefore(new Text(literal.substring(last)));
+            }
+            text.unlink();
+        }
     }
 }

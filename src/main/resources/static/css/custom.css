@@ -195,3 +195,19 @@ body {
     border-radius: 3px;
     color: #c7254e;
 }
+
+/* 표 안의 짧은 단어("13단지" 등)가 글자 단위로 끊기지 않도록 */
+.post-content th,
+.post-content td {
+    overflow-wrap: normal;
+}
+
+.post-content td:first-child,
+.post-content th {
+    white-space: nowrap;
+}
+
+/* 글 끝 작성자 소개 */
+.author-box {
+    border-left: 4px solid #0d6efd;
+}

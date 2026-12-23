@@ -362,10 +362,48 @@ class SiteSeoTest {
 
     @Test
     @WithMockUser(roles = "ADMIN")
-    void newPostsDefaultToAdminAuthor() throws Exception {
+    void newPostsDefaultToPenName() throws Exception {
         mockMvc.perform(get("/post/new"))
-                .andExpect(content().string(containsString("관리자")))
+                .andExpect(content().string(containsString("부동산노트")))
                 .andExpect(content().string(not(containsString("Gemini"))));
+    }
+
+    @Test
+    void oldAdminAuthorIsRenamedToPenNameWithoutMarkingEdit() throws Exception {
+        latestPost.setAuthor("관리자");
+        latestPost.setUpdatedAt(null);
+        postRepository.save(latestPost);
+
+        postRepository.renameAuthor(DataInitializer.OLD_AUTHOR, PostController.DEFAULT_AUTHOR);
+
+        Post renamed = postRepository.findById(latestPost.getId()).orElseThrow();
+        assertThat(renamed.getAuthor()).isEqualTo("부동산노트");
+        assertThat(renamed.getUpdatedAt()).isNull();
+    }
+
+    @Test
+    void postPageShowsAuthorBoxLinkingToAbout() throws Exception {
+        latestPost.setAuthor("부동산노트");
+        postRepository.save(latestPost);
+
+        mockMvc.perform(get("/post/" + latestPost.getId()))
+                .andExpect(content().string(containsString("<meta name=\"author\" content=\"부동산노트\">")))
+                .andExpect(content().string(containsString("class=\"author-box")))
+                .andExpect(content().string(containsString("href=\"/about\" class=\"small")));
+    }
+
+    @Test
+    void boldNextToKoreanParticlesRenders() throws Exception {
+        latestPost.setContent("비율은 **70%**로 완화됐고, 차이는 약 **7.4%**입니다. "
+                + "**'리플리제 자이'**를 제안했습니다. 보통 **굵게**도 됩니다. 코드 `**그대로**`");
+        postRepository.save(latestPost);
+
+        mockMvc.perform(get("/post/" + latestPost.getId()))
+                .andExpect(content().string(containsString("<strong>70%</strong>로")))
+                .andExpect(content().string(containsString("<strong>7.4%</strong>입니다")))
+                .andExpect(content().string(containsString("<strong>'리플리제 자이'</strong>를")))
+                .andExpect(content().string(containsString("<strong>굵게</strong>도")))
+                .andExpect(content().string(containsString("<code>**그대로**</code>")));
     }
 
     @Test

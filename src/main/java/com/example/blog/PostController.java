@@ -24,7 +24,7 @@ import java.util.stream.Collectors;
 @Controller
 public class PostController {
 
-    private static final String DEFAULT_AUTHOR = "관리자";
+    static final String DEFAULT_AUTHOR = "부동산노트"; // 블로그 필명
     private static final int PAGE_SIZE = 10;
     private static final int RELATED_COUNT = 5;
     // 정렬 순서 안정화 (createdAt, id 둘 다 DESC)

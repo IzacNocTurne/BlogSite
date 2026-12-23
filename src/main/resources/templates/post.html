@@ -4,6 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="robots" content="index, follow">
+    <meta name="author" th:content="${post.author ?: '부동산노트'}">
     <title th:text="${post.title + ' - 부동산 정보 분석 블로그'}">게시물 제목 - 부동산 정보 분석 블로그</title>
     <meta name="description" th:content="${@markdown.excerpt(post.content, 150)}">
 
@@ -28,7 +29,7 @@
                class="small fw-semibold text-primary text-decoration-none">카테고리</a>
             <h1 class="post-title fw-bold mt-1 mb-3" th:text="${post.title}">게시글 제목</h1>
             <div class="text-muted small">
-                <span th:text="${post.author}">작성자</span>
+                <span th:text="${post.author ?: '부동산노트'}">작성자</span>
                 <span class="mx-1">·</span>
                 <time th:datetime="${#temporals.format(post.createdAt, 'yyyy-MM-dd''T''HH:mm')}"
                       th:text="${post.updatedAt != null ? #temporals.format(post.createdAt, 'yyyy년 M월 d일') + ' 작성' : #temporals.format(post.createdAt, 'yyyy년 M월 d일 HH:mm')}">2026년 11월 8일 12:00</time>
@@ -47,6 +48,13 @@
         </div>
 
         <div class="post-content" th:utext="${@markdown.toHtml(post.content)}">게시글 본문</div>
+
+        <!-- 누가 쓴 글인지 알려 주는 작성자 소개 -->
+        <aside class="author-box mt-5 p-3 p-md-4 rounded bg-light">
+            <div class="fw-bold mb-1" th:text="${post.author ?: '부동산노트'}">부동산노트</div>
+            <p class="small text-muted mb-2">서울·수도권 재건축·재개발 소식을 언론 보도와 서울시·국토교통부 등 공개 자료를 바탕으로 정리하고, 공사비·세대수 같은 숫자를 직접 비교해 분석합니다. 글에는 참고한 자료와 기준일을 함께 적습니다.</p>
+            <a href="/about" class="small text-decoration-none">블로그 소개 보기 &rarr;</a>
+        </aside>
 
         <div sec:authorize="hasRole('ADMIN')" class="mt-5 pt-3 border-top text-end">
             <a th:href="@{/post/edit/{id}(id=${post.id})}" class="btn btn-outline-secondary btn-sm">수정</a>
